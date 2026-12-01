@@ -1,4 +1,5 @@
-﻿using System;
+
+using System;
 using System.Collections.Generic;
 using System.Threading;
 
@@ -7,13 +8,21 @@ public class Snake
     private const int Width = 40;
     private const int Height = 20;
 
-    private List<Pixel> body = new List<Pixel>();
+    private List<Pixel> player1 = new List<Pixel>();
+    private List<Pixel> player2 = new List<Pixel>();
+
     private Obstakel food = new Obstakel();
     private Random random = new Random();
 
-    private int directionX = 1;
-    private int directionY = 0;
-    private int score = 0;
+    private int direction1X = 1;
+    private int direction1Y = 0;
+
+    private int direction2X = -1;
+    private int direction2Y = 0;
+
+    private int score1 = 0;
+    private int score2 = 0;
+
     private bool gameOver = false;
 
     public void Start()
@@ -21,12 +30,20 @@ public class Snake
         Console.CursorVisible = false;
         Console.Clear();
 
-        body.Add(new Pixel
+        player1.Add(new Pixel
         {
-            xPos = Width / 2,
+            xPos = Width / 4,
             yPos = Height / 2,
             karacter = "O",
             schermKleur = ConsoleColor.Green
+        });
+
+        player2.Add(new Pixel
+        {
+            xPos = Width * 3 / 4,
+            yPos = Height / 2,
+            karacter = "O",
+            schermKleur = ConsoleColor.Cyan
         });
 
         SpawnFood();
@@ -34,13 +51,40 @@ public class Snake
         while (!gameOver)
         {
             HandleInput();
-            Move();
+
+            if (gameOver)
+                break;
+
+            if (!MoveSnake(player1, player2,
+                direction1X, direction1Y, ref score1))
+            {
+                gameOver = true;
+                break;
+            }
+
+            if (!MoveSnake(player2, player1,
+                direction2X, direction2Y, ref score2))
+            {
+                gameOver = true;
+                break;
+            }
+
             Draw();
             Thread.Sleep(150);
         }
 
         Console.SetCursorPosition(0, Height + 3);
-        Console.WriteLine("Koniec gry! Wynik: " + score);
+        Console.WriteLine("Koniec gry!");
+        Console.WriteLine("Gracz 1 - wynik: " + score1);
+        Console.WriteLine("Gracz 2 - wynik: " + score2);
+
+        if (score1 > score2)
+            Console.WriteLine("Wygrywa gracz 1!");
+        else if (score2 > score1)
+            Console.WriteLine("Wygrywa gracz 2!");
+        else
+            Console.WriteLine("Remis!");
+
         Console.WriteLine("Nacisnij dowolny klawisz...");
         Console.ReadKey();
         Console.CursorVisible = true;
@@ -48,85 +92,125 @@ public class Snake
 
     private void HandleInput()
     {
-        if (!Console.KeyAvailable)
-            return;
-
-        ConsoleKey key = Console.ReadKey(true).Key;
-
-        switch (key)
+        while (Console.KeyAvailable)
         {
-            case ConsoleKey.UpArrow:
-                if (directionY != 1)
-                {
-                    directionX = 0;
-                    directionY = -1;
-                }
-                break;
+            ConsoleKey key = Console.ReadKey(true).Key;
 
-            case ConsoleKey.DownArrow:
-                if (directionY != -1)
-                {
-                    directionX = 0;
-                    directionY = 1;
-                }
-                break;
+            switch (key)
+            {
+                // Gracz 1 - strzalki
+                case ConsoleKey.UpArrow:
+                    if (direction1Y != 1)
+                    {
+                        direction1X = 0;
+                        direction1Y = -1;
+                    }
+                    break;
 
-            case ConsoleKey.LeftArrow:
-                if (directionX != 1)
-                {
-                    directionX = -1;
-                    directionY = 0;
-                }
-                break;
+                case ConsoleKey.DownArrow:
+                    if (direction1Y != -1)
+                    {
+                        direction1X = 0;
+                        direction1Y = 1;
+                    }
+                    break;
 
-            case ConsoleKey.RightArrow:
-                if (directionX != -1)
-                {
-                    directionX = 1;
-                    directionY = 0;
-                }
-                break;
+                case ConsoleKey.LeftArrow:
+                    if (direction1X != 1)
+                    {
+                        direction1X = -1;
+                        direction1Y = 0;
+                    }
+                    break;
 
-            case ConsoleKey.Escape:
-                gameOver = true;
-                break;
+                case ConsoleKey.RightArrow:
+                    if (direction1X != -1)
+                    {
+                        direction1X = 1;
+                        direction1Y = 0;
+                    }
+                    break;
+
+                // Gracz 2 - W, A, S, D
+                case ConsoleKey.W:
+                    if (direction2Y != 1)
+                    {
+                        direction2X = 0;
+                        direction2Y = -1;
+                    }
+                    break;
+
+                case ConsoleKey.S:
+                    if (direction2Y != -1)
+                    {
+                        direction2X = 0;
+                        direction2Y = 1;
+                    }
+                    break;
+
+                case ConsoleKey.A:
+                    if (direction2X != 1)
+                    {
+                        direction2X = -1;
+                        direction2Y = 0;
+                    }
+                    break;
+
+                case ConsoleKey.D:
+                    if (direction2X != -1)
+                    {
+                        direction2X = 1;
+                        direction2Y = 0;
+                    }
+                    break;
+
+                case ConsoleKey.Escape:
+                    gameOver = true;
+                    break;
+            }
         }
     }
 
-    private void Move()
+    private bool MoveSnake(
+        List<Pixel> snake,
+        List<Pixel> otherSnake,
+        int directionX,
+        int directionY,
+        ref int score)
     {
-        if (gameOver)
-            return;
-
-        int newX = body[0].xPos + directionX;
-        int newY = body[0].yPos + directionY;
+        int newX = snake[0].xPos + directionX;
+        int newY = snake[0].yPos + directionY;
 
         if (newX <= 0 || newX >= Width - 1 ||
             newY <= 0 || newY >= Height - 1)
         {
-            gameOver = true;
-            return;
+            return false;
         }
 
         bool eating = newX == food.Xpos && newY == food.Ypos;
 
-        int checkLength = eating ? body.Count : body.Count - 1;
+        int checkLength = eating ? snake.Count : snake.Count - 1;
 
         for (int i = 0; i < checkLength; i++)
         {
-            if (body[i].xPos == newX && body[i].yPos == newY)
-            {
-                gameOver = true;
-                return;
-            }
+            if (snake[i].xPos == newX && snake[i].yPos == newY)
+                return false;
         }
 
-        body.Insert(0, new Pixel
+        foreach (Pixel part in otherSnake)
+        {
+            if (part.xPos == newX && part.yPos == newY)
+                return false;
+        }
+
+        snake.Insert(0, new Pixel
         {
             xPos = newX,
             yPos = newY,
             karacter = "O",
-            schermKleur = ConsoleColor.Green
+            schermKleur = snake == player1
+                ? ConsoleColor.Green
+                : ConsoleColor.Cyan
         });
 
         if (eating)
@@ -136,8 +220,10 @@ public class Snake
         }
         else
         {
-            body.RemoveAt(body.Count - 1);
+            snake.RemoveAt(snake.Count - 1);
         }
+
+        return true;
     }
 
     private void SpawnFood()
@@ -147,15 +233,22 @@ public class Snake
             food.Xpos = random.Next(1, Width - 1);
             food.Ypos = random.Next(1, Height - 1);
         }
-        while (body.Exists(p =>
-            p.xPos == food.Xpos && p.yPos == food.Ypos));
+        while (
+            player1.Exists(p =>
+                p.xPos == food.Xpos && p.yPos == food.Ypos)
+            ||
+            player2.Exists(p =>
+                p.xPos == food.Xpos && p.yPos == food.Ypos)
+        );
     }
 
     private void Draw()
     {
         Console.SetCursorPosition(0, 0);
 
-        Console.WriteLine("Wynik: " + score + "       ");
+        Console.WriteLine(
+            "Gracz 1: " + score1 +
+            "       Gracz 2: " + score2 + "       ");
 
         for (int y = 0; y < Height; y++)
         {
@@ -167,9 +260,16 @@ public class Snake
                     Console.ForegroundColor = ConsoleColor.Gray;
                     Console.Write("#");
                 }
-                else if (body.Exists(p => p.xPos == x && p.yPos == y))
+                else if (player1.Exists(p =>
+                    p.xPos == x && p.yPos == y))
                 {
                     Console.ForegroundColor = ConsoleColor.Green;
+                    Console.Write("■");
+                }
+                else if (player2.Exists(p =>
+                    p.xPos == x && p.yPos == y))
+                {
+                    Console.ForegroundColor = ConsoleColor.Cyan;
                     Console.Write("■");
                 }
                 else if (food.Xpos == x && food.Ypos == y)
