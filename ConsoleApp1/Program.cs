@@ -1,9 +1,10 @@
-﻿Console.WriteLine("================================");
-Console.WriteLine("       WELCOME TO SNAKE GAME");
-Console.WriteLine("================================");
+﻿using System;
 
-Console.WriteLine();
-Console.WriteLine("Projekt zostal uruchomiony!");
-Console.WriteLine("Nacisnij dowolny klawisz...");
-
-Console.ReadKey();
+class Program
+{
+    static void Main(string[] args)
+    {
+        Snake game = new Snake();
+        game.Start();
+    }
+}
